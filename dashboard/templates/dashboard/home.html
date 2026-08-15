@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tavata AI</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:1000px;margin:40px auto;padding:0 20px;background:#fafafa;color:#222}
+    header{display:flex;justify-content:space-between;align-items:end;margin-bottom:24px}
+    .card{background:white;border:1px solid #e6e6e6;border-radius:14px;padding:16px;margin:12px 0}
+    .meta{font-size:.86rem;color:#666;margin-bottom:8px}
+    .badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#eee;font-size:.75rem}
+  </style>
+</head>
+<body>
+<header><div><h1>Tavata AI</h1><div>Comentarios recibidos</div></div><a href="/admin/">Admin</a></header>
+{% for comment in comments %}
+  <article class="card">
+    <div class="meta">{{ comment.fan }} · {{ comment.platform }} · <span class="badge">{{ comment.get_status_display }}</span></div>
+    <div>{{ comment.text }}</div>
+  </article>
+{% empty %}
+  <p>Aún no hay comentarios. Cuando llegue un webhook válido aparecerá aquí.</p>
+{% endfor %}
+</body>
+</html>
