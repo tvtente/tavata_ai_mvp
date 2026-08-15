@@ -1,24 +1,29 @@
 import hashlib
 import hmac
 import json
+import logging
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from .services import persist_instagram_payload
 
+logger = logging.getLogger(__name__)
 
-def _valid_meta_signature(request) -> bool:
+
+def _meta_signature_error(request) -> str | None:
     if not settings.META_APP_SECRET:
-        return True  # Solo desarrollo. En producción, configura META_APP_SECRET.
+        return None  # Solo desarrollo. En producción, configura META_APP_SECRET.
     signature = request.headers.get("X-Hub-Signature-256", "")
     if not signature.startswith("sha256="):
-        return False
+        return "missing_signature"
     expected = hmac.new(
         settings.META_APP_SECRET.encode("utf-8"),
         request.body,
         hashlib.sha256,
     ).hexdigest()
-    return hmac.compare_digest(signature.removeprefix("sha256="), expected)
+    if not hmac.compare_digest(signature.removeprefix("sha256="), expected):
+        return "invalid_signature"
+    return None
 
 
 @csrf_exempt
@@ -32,8 +37,10 @@ def meta_instagram_webhook(request):
         return HttpResponse("Verification failed", status=403)
 
     if request.method == "POST":
-        if not _valid_meta_signature(request):
-            return HttpResponse("Invalid signature", status=403)
+        signature_error = _meta_signature_error(request)
+        if signature_error:
+            logger.warning("Webhook de Meta rechazado: %s", signature_error)
+            return JsonResponse({"ok": False, "error": signature_error}, status=403)
         try:
             payload = json.loads(request.body.decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError):

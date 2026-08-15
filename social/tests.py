@@ -60,6 +60,7 @@ class MetaInstagramWebhookTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    @override_settings(META_APP_SECRET="")
     def test_persists_comment_and_fan_once(self):
         body = json.dumps(sample_payload())
 

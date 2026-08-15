@@ -10,14 +10,31 @@
     .card{background:white;border:1px solid #e6e6e6;border-radius:14px;padding:16px;margin:12px 0}
     .meta{font-size:.86rem;color:#666;margin-bottom:8px}
     .badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#eee;font-size:.75rem}
+    .draft{margin-top:12px;padding:12px;background:#f3f8ff;border-radius:10px}
+    button{margin-top:12px;border:0;border-radius:8px;padding:8px 12px;background:#222;color:white;cursor:pointer}
+    .messages{padding:0;list-style:none}.messages li{padding:10px;border-radius:8px;background:#fff3cd;margin:8px 0}
   </style>
 </head>
 <body>
 <header><div><h1>Tavata AI</h1><div>Comentarios recibidos</div></div><a href="/admin/">Admin</a></header>
+{% if messages %}
+  <ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
+{% endif %}
 {% for comment in comments %}
   <article class="card">
     <div class="meta">{{ comment.fan }} · {{ comment.platform }} · <span class="badge">{{ comment.get_status_display }}</span></div>
     <div>{{ comment.text }}</div>
+    {% if comment.recent_responses %}
+      {% with response=comment.recent_responses.0 %}
+        <div class="draft"><strong>Borrador ({{ response.model_name }} · riesgo {{ response.risk_level }}):</strong><br>{{ response.text }}</div>
+      {% endwith %}
+    {% endif %}
+    {% if request.user.is_staff %}
+      <form method="post" action="{% url 'generate-draft' comment.id %}">
+        {% csrf_token %}
+        <button type="submit">Generar borrador con Llama</button>
+      </form>
+    {% endif %}
   </article>
 {% empty %}
   <p>Aún no hay comentarios. Cuando llegue un webhook válido aparecerá aquí.</p>

@@ -4,6 +4,31 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_local_env(path: Path) -> None:
+    """Carga un archivo .env local sin añadir dependencias externas.
+
+    Las variables ya definidas por el sistema tienen prioridad sobre el archivo.
+    El archivo .env está ignorado por Git y nunca debe contenerse en commits.
+    """
+    if not path.exists():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name = name.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        if name:
+            os.environ.setdefault(name, value)
+
+
+_load_local_env(BASE_DIR / ".env")
+
+
 def _env_bool(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).lower() in {"1", "true", "yes", "on"}
 
@@ -77,3 +102,11 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 META_VERIFY_TOKEN = os.getenv("META_VERIFY_TOKEN", "")
 META_APP_SECRET = os.getenv("META_APP_SECRET", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.6-luna")
+# "USAR_LLAMA_SINO_OPENAI" es el nombre visible en .env. USE_LLAMA se
+# conserva como alias técnico más corto para el código.
+USE_LLAMA = _env_bool("USAR_LLAMA_SINO_OPENAI", _env_bool("USE_LLAMA", False))
+LLAMA_BASE_URL = os.getenv("LLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+LLAMA_MODEL = os.getenv("LLAMA_MODEL", "llama3.2")
+PRIVACY_CONTROLLER_NAME = os.getenv("PRIVACY_CONTROLLER_NAME", "Titular de Tavata AI")
+PRIVACY_CONTACT_EMAIL = os.getenv("PRIVACY_CONTACT_EMAIL", "prodsc.com@gmail.com")
